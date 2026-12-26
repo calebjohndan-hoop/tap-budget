@@ -50,6 +50,17 @@ def test_a_stricter_cutoff_never_gives_fewer_bad_days():
     d = [dry_days(R, below=c) for c in (.1, .25, .5, .7)]
     assert d == sorted(d)
 
+def test_made_up_seasons_look_like_the_real_ones():
+    import stress
+    _, X = stress.make_seasons(3000)
+    assert abs(X.sum(1).std() / G.sum(1).std(ddof=1) - 1) < .1 and abs(X.sum(1).mean() / G.sum(1).mean() - 1) < .1
+
+def test_best_possible_plan_beats_simple_plans():
+    import stress
+    y, X = stress.make_seasons(2000)
+    b = stress.cost(stress.play(stress.best_plan(2)(y), X), 2)
+    assert b < min(stress.cost(stress.play(q, X), 2) for q in (stress.hold, stress.spread))
+
 def test_spreadsheet_matches_python():
     import openpyxl
     m = openpyxl.load_workbook(os.path.join(ROOT, "tap_budget_model.xlsx"), data_only=True)["Model"]
