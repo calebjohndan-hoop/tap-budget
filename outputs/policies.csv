@@ -1,7 +1,9 @@
-,avg_draw,dry_days,worst_dry,years_dry,shortage_score
-No cut (35.5),25.7,59.85,166.0,17.0,74.22
-"Current cut, held (25.0)",21.53,35.25,132.0,10.0,61.59
-"Deep cut, never reviewed (15.1)",13.58,10.45,67.0,5.0,113.39
-"Monthly review, 50% sure",22.29,26.15,83.0,11.0,60.77
-"Monthly review, 75% sure",19.59,6.1,40.0,6.0,75.52
-"Monthly review, 90% sure",18.25,2.0,26.0,2.0,87.98
+,avg_draw,dry_days,days_under_half,worst_dry,years_dry,shortage_score
+No cut (35.5),25.7,59.85,85.25,166.0,17.0,74.22
+"Current cut, held (25.0)",21.53,35.25,44.4,132.0,10.0,61.59
+"Deep cut, never reviewed",13.58,10.45,293.0,67.0,5.0,113.39
+"Monthly review, 50% sure",22.29,26.15,66.0,83.0,11.0,60.77
+"Monthly review, 75% sure",19.59,6.1,156.95,40.0,6.0,75.52
+"Monthly review, 90% sure",18.25,2.0,180.55,26.0,2.0,87.98
+"Monthly review, 75% sure, never under half",20.28,17.25,21.15,91.0,9.0,69.21
+Storage / days left (simple baseline),18.26,1.85,170.65,30.0,2.0,85.18
