@@ -1,0 +1,12 @@
+,start_draw,start_MLD,dry_days_rule,dry_days_current,avg_rule,avg_current
+Base case,15.14,428.77,6.1,35.25,19.59,21.53
+Storage 20% lower,13.03,368.92,8.75,45.4,17.77,20.39
+Storage 20% higher,17.29,489.51,4.2,27.7,21.4,22.28
+Inflow 20% lower,14.03,397.18,4.25,42.5,18.26,20.68
+Inflow 20% higher,16.26,460.37,7.1,31.2,20.81,21.89
+Inflow 50% lower,12.35,349.85,3.25,59.55,15.64,18.69
+Losses 20% lower,15.42,436.71,6.9,38.1,19.2,21.28
+Losses 20% higher,14.87,421.08,3.8,31.6,19.93,21.72
+Only the 10 driest years,10.73,303.72,5.7,66.6,15.17,18.42
+Only the last 10 years,15.14,428.77,6.2,33.5,21.04,21.6
+"Monsoon late, to 30 Nov",15.14,428.77,7.5,36.75,21.1,21.86

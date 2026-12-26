@@ -1,0 +1,80 @@
+1. INPUTS TAKEN FROM DATA
+   loss coefficient from 118 ten-day spells without rain or inflow: 0.0257 -> 6.0 mcft/day now, 13.3 when full
+   normal draw, median Jan-May 2026: 35.5 mcft/day
+   correlation of starting storage with inflow to 1 June: 0.13
+
+2. KNOWN CASES
+   no inflow, no loss: safe draw 12.351, exact S0/H = 12.352
+   no inflow, no loss: lowest shortage score 124.65, exact H(1-S0/(HD))^2 = 124.58
+   current draw, no inflow: lakes empty on 2027-05-01 (officials: 'till April')
+   fall 9-24 Dec 2026: model 31.4, reported 31.0 mcft/day
+   one step by hand, no inflow, draw 15: 3619 - 6.1 - 15 = 3597.9
+
+== 3. FORECAST TEST: mean error in mcft, each year left out in turn
+       model  no_inflow  no_change  in_80pct_band
+days                                             
+60     617.0      900.0      660.0           70.0
+97     659.0      942.0     1463.0           70.0
+158   1042.0     1105.0     3001.0           75.0
+
+4. THE DECISION
+   safe draw by year, low to high: 2006: 10.17, 2019: 10.55, 2009: 10.73, 2008: 12.20, 2016: 13.80, 2017: 15.14, 2018: 16.38, 2007: 17.56, 2015: 19.12, 2013: 24.18, 2012: 25.09, 2014: 25.13, 2024: 25.46, 2011: 26.04, 2010: 26.20, 2020: 27.57, 2021: 33.92, 2022: 35.50, 2023: 35.50, 2025: 35.50
+   lasts in 50% of years: draw 25.1 mcft/day = 711 MLD; years that last at this draw 10, at 0.1 more 8
+   lasts in 75% of years: draw 15.1 mcft/day = 429 MLD; years that last at this draw 15, at 0.1 more 14
+   lasts in 90% of years: draw 10.7 mcft/day = 304 MLD; years that last at this draw 18, at 0.1 more 17
+   current draw 25.0 mcft/day = 709 MLD; lasts in 10 of 20 years
+
+== 5. PLANS COMPARED over 20 replayed years, 293 days each
+                                 avg_draw  dry_days  worst_dry  years_dry  shortage_score
+No cut (35.5)                        25.7      59.9      166.0       17.0            74.2
+Current cut, held (25.0)             21.5      35.3      132.0       10.0            61.6
+Deep cut, never reviewed (15.1)      13.6      10.5       67.0        5.0           113.4
+Monthly review, 50% sure             22.3      26.2       83.0       11.0            60.8
+Monthly review, 75% sure             19.6       6.1       40.0        6.0            75.5
+Monthly review, 90% sure             18.3       2.0       26.0        2.0            88.0
+   lowest possible shortage score with perfect foresight: 49.8
+   promised to last in 50% of years, no dry days in 45%
+   promised to last in 75% of years, no dry days in 70%
+   promised to last in 90% of years, no dry days in 90%
+   recommended vs current: 29.1 fewer dry days (95% interval 14 to 45), 1.9 mcft/day less water (1.2 to 2.7), 9%
+   shortage score by power (1, 2, 3): {'No cut (35.5)': [80.9, 74.2, 69.8], 'Current cut, held (25.0)': [115.3, 61.6, 44.8], 'Deep cut, never reviewed (15.1)': [180.9, 113.4, 72.6], 'Monthly review, 50% sure': [109.0, 60.8, 41.6], 'Monthly review, 75% sure': [131.3, 75.5, 46.3], 'Monthly review, 90% sure': [142.3, 88.0, 57.1]}
+
+== 6. COST OF WAITING (current cut first, then the rule)
+             avg_draw  dry_days  worst_dry  years_dry  shortage_score  dry_days_10_driest
+rule_starts                                                                              
+2026-12-26       19.6       6.1       40.0        6.0            75.5                 5.7
+2027-01-25       19.9       7.0       44.0        6.0            74.1                 8.4
+2027-02-24       20.2      10.4       60.0        6.0            73.3                12.0
+2027-03-26       20.5      12.8       73.0        6.0            72.8                31.3
+2027-04-25       20.9      19.2      103.0        6.0            71.8                45.1
+
+== 7. SENSITIVITY
+                          start_draw  start_MLD  dry_days_rule  dry_days_current  avg_rule  avg_current
+Base case                       15.1      428.8            6.1              35.3      19.6         21.5
+Storage 20% lower               13.0      368.9            8.8              45.4      17.8         20.4
+Storage 20% higher              17.3      489.5            4.2              27.7      21.4         22.3
+Inflow 20% lower                14.0      397.2            4.3              42.5      18.3         20.7
+Inflow 20% higher               16.3      460.4            7.1              31.2      20.8         21.9
+Inflow 50% lower                12.4      349.8            3.3              59.6      15.6         18.7
+Losses 20% lower                15.4      436.7            6.9              38.1      19.2         21.3
+Losses 20% higher               14.9      421.1            3.8              31.6      19.9         21.7
+Only the 10 driest years        10.7      303.7            5.7              66.6      15.2         18.4
+Only the last 10 years          15.1      428.8            6.2              33.5      21.0         21.6
+Monsoon late, to 30 Nov         15.1      428.8            7.5              36.8      21.1         21.9
+   surprise test: plan on normal inflow but receive 25% less: {'avg_draw': 18.2, 'dry_days': 5.7, 'worst_dry': 40.0, 'years_dry': 7.0, 'shortage_score': 84.8}
+   same surprise, current cut held: {'avg_draw': 20.4, 'dry_days': 44.7, 'worst_dry': 134.0, 'years_dry': 16.0, 'shortage_score': 72.9}
+
+8. 2019 REPLAY from 1468 mcft, normal draw then 28.2: recorded draw 146 dry days; rule that never saw 2019 67
+
+== 9. DRAW SET AT EACH REVIEW, mcft/day
+            dry_10pct  median  wet_90pct
+2026-12-26       13.8    13.8       15.1
+2027-01-25       12.5    15.2       18.3
+2027-02-24       13.4    16.8       20.9
+2027-03-26       13.0    17.5       21.7
+2027-04-25       12.8    18.4       23.3
+2027-05-25       12.7    17.4       25.0
+2027-06-24        9.6    18.4       32.6
+2027-07-24        8.3    24.3       35.5
+2027-08-23        8.7    35.5       35.5
+2027-09-22       18.7    35.5       35.5
