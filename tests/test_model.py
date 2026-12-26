@@ -41,9 +41,19 @@ def test_no_plan_beats_perfect_foresight():
         R, _ = simulate(rule(np.delete(G, i, 0)), G[i])
         assert harm(R) >= best_possible(G[i]) - 0.5
 
+def test_floor_plan_never_asks_for_less_than_half():
+    p = rule(G, floor=.5)
+    assert p(0, S0) == .5 * D and p(0, 500.0) == .5 * D and p(200, 9000.0) >= .5 * D
+
+def test_a_stricter_cutoff_never_gives_fewer_bad_days():
+    R, _ = simulate(rule(np.delete(G, 0, 0)), G[0])
+    d = [dry_days(R, below=c) for c in (.1, .25, .5, .7)]
+    assert d == sorted(d)
+
 def test_spreadsheet_matches_python():
     import openpyxl
     m = openpyxl.load_workbook(os.path.join(ROOT, "tap_budget_model.xlsx"), data_only=True)["Model"]
     o = [simulate(flat(round(CURRENT, 2)), g)[0] for g in G]
     assert abs(m["B18"].value - np.mean([dry_days(x) for x in o])) < 1e-6
     assert abs(m["B20"].value - np.mean([x.mean() for x in o])) < 1e-3
+    assert abs(m["B22"].value - np.mean([dry_days(x, below=.5) for x in o])) < 1e-6
