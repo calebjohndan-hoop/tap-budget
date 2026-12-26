@@ -1,4 +1,4 @@
-"""Reproduces every number in the report.   python run_all.py   (about a minute; seed 7 for the bootstrap)"""
+"""Reproduces every number in the report.   python run_all.py   (about two minutes; seed 7 for the bootstrap)"""
 import os
 import numpy as np
 import pandas as pd
@@ -9,17 +9,21 @@ MLD = lambda x: x * ML_PER_MCFT
 day = lambda t: (pd.Timestamp("2026-12-26") + pd.Timedelta(days=int(t))).date()
 
 
+def row(R, d=D):
+    return dict({f"b{c}": dry_days(R, d, c / 100) for c in (25, 40, 50, 60, 70)}, dry=dry_days(R, d), avg=R.mean(), harm=harm(R, d), harm1=harm(R, d, 1), harm3=harm(R, d, 3))
+
+
 def loo(make_policy, G=G, **k):
     """Leave one year out: every year is played by a rule that has only seen the other years."""
     rows = []
     for i in range(len(G)):
         R, S = simulate(make_policy(np.delete(G, i, 0)), G[i], **k); d = k.get("d", D)
-        rows.append(dict(dry=dry_days(R, d), avg=R.mean(), harm=harm(R, d), harm1=harm(R, d, 1), harm3=harm(R, d, 3)))
+        rows.append(row(R, d))
     return pd.DataFrame(rows)
 
 
 def summ(t):
-    return dict(avg_draw=t.avg.mean(), dry_days=t.dry.mean(), worst_dry=t.dry.max(), years_dry=int((t.dry > 0).sum()), shortage_score=t.harm.mean())
+    return dict(avg_draw=t.avg.mean(), dry_days=t.dry.mean(), days_under_half=t.b50.mean(), worst_dry=t.dry.max(), years_dry=int((t.dry > 0).sum()), shortage_score=t.harm.mean())
 
 
 def show(title, t, dec=1):
@@ -67,8 +71,10 @@ def main():
     best = best_draw(r)
 
     runs = {"No cut (35.5)": loo(lambda tr: flat(D)), "Current cut, held (25.0)": loo(lambda tr: flat(CURRENT)),
-            f"Deep cut, never reviewed ({best:.1f})": loo(lambda tr: flat(best_draw(safe_draws(tr, S0))))}
+            "Deep cut, never reviewed": loo(lambda tr: flat(best_draw(safe_draws(tr, S0))))}
     for q in (.5, .75, .9): runs[f"Monthly review, {q:.0%} sure"] = loo(lambda tr, q=q: rule(tr, q))
+    runs["Monthly review, 75% sure, never under half"] = loo(lambda tr: rule(tr, floor=.5))
+    runs["Storage / days left (simple baseline)"] = loo(lambda tr: spread_evenly())
     t5 = pd.DataFrame({k: summ(t) for k, t in runs.items()}).T; t5.round(2).to_csv("outputs/policies.csv")
     show(f"5. PLANS COMPARED over {n} replayed years, {H} days each", t5)
     print(f"   lowest possible shortage score with perfect foresight: {np.mean([best_possible(g) for g in G]):.1f}")
@@ -78,6 +84,15 @@ def main():
     dd = (C.dry - A.dry).to_numpy()[ix].mean(1); da = (C.avg - A.avg).to_numpy()[ix].mean(1)
     print(f"   recommended vs current: {(C.dry-A.dry).mean():.1f} fewer dry days (95% interval {np.quantile(dd,.025):.0f} to {np.quantile(dd,.975):.0f}), {(C.avg-A.avg).mean():.1f} mcft/day less water ({np.quantile(da,.025):.1f} to {np.quantile(da,.975):.1f}), {100*(C.avg-A.avg).mean()/C.avg.mean():.0f}%")
     print("   shortage score by power (1, 2, 3):", {k: [round(float(t[c].mean()), 1) for c in ("harm1", "harm", "harm3")] for k, t in runs.items()})
+    ours, cur, half = "Monthly review, 75% sure", "Current cut, held (25.0)", "Monthly review, 75% sure, never under half"
+    cut = pd.DataFrame({k: {"10%": runs[k].dry.mean(), **{f"{c}%": runs[k][f"b{c}"].mean() for c in (25, 40, 50, 60, 70)}} for k in (cur, ours, half, "Storage / days left (simple baseline)")}).T
+    cut.round(2).to_csv("outputs/cutoffs.csv"); show("5b. THE TRADE: average days on which the lakes give under x% of normal", cut)
+    print(f"   water given up {H*(C.avg-A.avg).mean():.0f} mcft over the season = {H*(C.avg-A.avg).mean()/(C.dry-A.dry).mean():.1f} mcft per dry day avoided = {H*(C.avg-A.avg).mean()/(C.dry-A.dry).mean()/D:.2f} of one normal day")
+    print(f"   starting cut {CURRENT-best:.1f} mcft/day = {MLD(CURRENT-best):.0f} MLD = {100*(CURRENT-best)/CURRENT:.0f}% of the current draw; city supply 943.68 -> {943.68-MLD(CURRENT-best):.0f} MLD, with the planned extra 215: {943.68-MLD(CURRENT-best)+215:.0f} ({100*(943.68-MLD(CURRENT-best)+215)/943.68:.0f}% of today)")
+    seq = lambda mk: np.mean([[b.mean() for b in np.split(simulate(mk(np.delete(G, i, 0)), G[i])[0], range(60, H, 60))] for i in range(n)], 0)
+    sq = pd.DataFrame({cur: seq(lambda tr: flat(CURRENT)), ours: seq(lambda tr: rule(tr))}, index=[f"{day(60*j)}" for j in range(5)]).T
+    sq.round(2).to_csv("outputs/water_through_season.csv"); show("5c. AVERAGE DRAW IN EACH 60 DAYS (last block 53 days), by start date", sq)
+    print(f"   perfect knowledge of each year: a steady draw averaging {r.mean():.1f} mcft/day with no dry days")
     fr = pd.DataFrame({("fixed", q): summ(loo(lambda tr, q=q: flat(q))) for q in np.arange(10, 36, 2.5)} | {("review", q): summ(loo(lambda tr, q=q: rule(tr, q))) for q in (.4, .5, .6, .7, .75, .8, .85, .9, .95)}).T
     fr.round(3).to_csv("outputs/frontier.csv")
 
@@ -96,8 +111,26 @@ def main():
         a = summ(loo(lambda tr: rule(tr, **sk), g, **kw)); c = summ(loo(lambda tr: flat(CURRENT), g, **kw)); s_ = best_draw(safe_draws(g, kw.get("s0", S0), **sk))
         rows[k] = dict(start_draw=s_, start_MLD=MLD(s_), dry_days_rule=a["dry_days"], dry_days_current=c["dry_days"], avg_rule=a["avg_draw"], avg_current=c["avg_draw"])
     t7 = pd.DataFrame(rows).T; t7.round(2).to_csv("outputs/sensitivity.csv"); show("7. SENSITIVITY", t7)
-    print("   surprise test: plan on normal inflow but receive 25% less:", {k: round(float(v) + 1e-9, 1) for k, v in summ(pd.DataFrame([dict(dry=dry_days(R), avg=R.mean(), harm=harm(R)) for R in (simulate(rule(np.delete(G, i, 0)), .75*G[i])[0] for i in range(n))])).items()})
+    print("   surprise test: plan on normal inflow but receive 25% less:", {k: round(float(v) + 1e-9, 1) for k, v in summ(pd.DataFrame([row(R) for R in (simulate(rule(np.delete(G, i, 0)), .75*G[i])[0] for i in range(n))])).items()})
     print("   same surprise, current cut held:", {k: round(float(v) + 1e-9, 1) for k, v in summ(loo(lambda tr: flat(CURRENT), .75*G)).items()})
+
+    print("\n7b. OTHER TESTS OF THE RULE")
+    for d_ in (15, 30, 60, 90):
+        x = summ(loo(lambda tr: rule(tr), replan=d_)); print(f"   review every {d_} days: {x['dry_days']+1e-9:.1f} dry days, {x['avg_draw']:.1f} mcft/day")
+    early = range(10, n)
+    for k, mk in (("rule", lambda i: rule(G[:i])), ("current cut", lambda i: flat(CURRENT))):
+        o = [simulate(mk(i), G[i])[0] for i in early]; print(f"   2016-2025, using only earlier years, {k}: {np.mean([dry_days(x) for x in o])+1e-9:.1f} dry days, {np.mean([x.mean() for x in o]):.1f} mcft/day")
+    keep = [i for i, y in enumerate(YEARS) if y not in (2017, 2019)]; print(f"   without 2017 and 2019 (blank outflow records): start at {best_draw(r[keep]):.1f}")
+    rng = np.random.default_rng(7); bs = [best_draw(r[rng.integers(0, n, n)]) for _ in range(10000)]; print(f"   95% bootstrap interval for the starting draw: {np.quantile(bs,.025):.1f} to {np.quantile(bs,.975):.1f}")
+    wq = pd.read_csv("data/quiet_spells.csv"); zq = (wq.storage_mcft ** (2 / 3)).to_numpy(); yq = -wq.net_inflow_mcft_day.to_numpy()
+    bl = [(yq[j] * zq[j]).sum() / (zq[j] ** 2).sum() for j in (rng.integers(0, len(zq), len(zq)) for _ in range(10000))]; print(f"   95% bootstrap interval for the loss coefficient: {np.quantile(bl,.025):.4f} to {np.quantile(bl,.975):.4f}")
+    lo, hi = S0, K
+    for _ in range(14): m = (lo + hi) / 2; lo, hi = (lo, m) if best_draw(safe_draws(G, m)) >= CURRENT else (m, hi)
+    print(f"   the current draw would pass the 15-of-20 test with {hi:.0f} mcft in the lakes ({100*hi/K:.0f}% full)")
+
+    st_ = (1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000, 6000); full = rule(G)
+    card = pd.DataFrame({day(t): [min(D, full(t, s)) for s in st_] for t in (30, 60, 90, 120, 150, 180)}, index=pd.Index(st_, name="storage_mcft"))
+    card.round(2).to_csv("outputs/decision_card.csv"); show("7c. DECISION CARD: draw to set (mcft/day), by storage and review date", card)
 
     i = YEARS.index(2019); s = season(df, 2019, 'storage_mcft'); act = season(df, 2019, 'draw_mcft_day'); d0 = float(df.draw_mcft_day['2016-01-01':'2016-05-31'].median())
     R, S = simulate(rule(np.delete(G, i, 0)), G[i], s0=s[0], d=d0)

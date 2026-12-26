@@ -8,18 +8,18 @@ BLUE, ORANGE, INK, SEC = "#257de0", "#f47230", "#191919", "#666666"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "axes.edgecolor": "#bbbbbb", "axes.labelcolor": SEC, "xtick.color": SEC, "ytick.color": SEC,
     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e6", "axes.axisbelow": True, "savefig.dpi": 160})
 
-def new(title, sub, cols=1, left=.085):
-    f, a = plt.subplots(1, cols, figsize=(9.6, 6.4), sharey=cols > 1)
-    f.text(.06, .955, title, fontsize=15, weight="bold", color=INK, va="top"); f.text(.06, .90, sub, fontsize=11, color=SEC, va="top")
-    f.subplots_adjust(left=left, right=.96, top=.82, bottom=.12, wspace=.08); return f, a
+def new(title, sub, cols=1, left=.085, h=6.4):
+    f, a = plt.subplots(1, cols, figsize=(9.6, h), sharey=cols > 1)
+    f.text(.06, .955, title, fontsize=15, weight="bold", color=INK, va="top"); f.text(.06, 1 - .64 / h, sub, fontsize=11, color=SEC, va="top")
+    f.subplots_adjust(left=left, right=.96, top=1 - 1.15 / h, bottom=.77 / h, wspace=.08); return f, a
 
 G = gross_inflow(load())
 t = pd.read_csv("outputs/safe_draw_by_year.csv").sort_values("safe_draw_mcft_day"); b = best_draw(t.safe_draw_mcft_day)
-f, a = new("Today's cut is a coin flip: it lasts in 10 of 20 past years", "Largest steady draw that would last from now to 14 October, using each past year's inflow")
+f, a = new("Today's cut is a coin flip: it lasts in 10 of 20 past years", "Largest steady draw that would last from now to 14 October, using each past year's inflow", h=4.6)
 a.bar(range(20), t.safe_draw_mcft_day, color=[ORANGE if v < CURRENT else BLUE for v in t.safe_draw_mcft_day], width=.72)
 a.set_xticks(range(20), t.year, rotation=45); a.grid(axis="x", visible=False); a.set_ylabel("mcft per day"); a.set_ylim(0, 41); a.set_xlim(-.6, 19.6)
 for y, l, s in ((CURRENT, f"Current draw, {CURRENT:.0f}", "-"), (b, f"Our start, {b:.0f}: lasts in 15 of 20", "--")):
-    a.axhline(y, color=INK, lw=1.5, ls=s); a.text(-.45, y + .7, l, color=INK)
+    a.axhline(y, color=INK, lw=1.5, ls=s); a.text(-.45, y + .8, l, color=INK)
 a.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c, label=l) for c, l in ((ORANGE, "lakes run short at the current draw"), (BLUE, "lakes last"))], frameon=False, loc="upper left")
 f.savefig("images/1_coin_flip.png")
 
@@ -59,3 +59,13 @@ for i, k in enumerate(["Losses", "Inflow", "Storage"]):
         a.annotate(f"{v:.1f}", (v, i), xytext=(6 if v > base else -6, 0), textcoords="offset points", ha="left" if v > base else "right", va="center", color=INK)
 a.axvline(base, color=INK, lw=1.4); a.text(base, 2.42, f"base case {base:.1f}", ha="center", color=INK, bbox=dict(fc="white", ec="none", pad=2)); a.set_yticks(range(3), ["Losses", "Inflow", "Storage"], color=INK); a.grid(axis="y", visible=False)
 a.set_xlim(12, 18.4); a.set_ylim(-.5, 2.6); a.set_xlabel("Starting draw, mcft per day"); a.legend(frameon=False, loc="lower right"); f.savefig("images/5_sensitivity.png")
+
+
+c = pd.read_csv("outputs/cutoffs.csv", index_col=0); x = range(6)
+f, a = new("The trade: fewer empty lakes, but more days below half of normal", "Average days (of 293) on which the lakes give less than the share shown. Lower is better")
+for k, col, l, mk in (("Current cut, held (25.0)", ORANGE, "Current cut", "o"), ("Monthly review, 75% sure", BLUE, "Our plan: monthly review, 75% sure", "s"), ("Monthly review, 75% sure, never under half", "#199e70", "Same plan, never under half", "D")):
+    a.plot(x, c.loc[k], "-" + mk, color=col, lw=2, ms=8, mec="white", label=l)
+for k, i, off in (("Current cut, held (25.0)", 0, (0, 10)), ("Monthly review, 75% sure", 0, (0, -18)), ("Current cut, held (25.0)", 3, (0, 10)), ("Monthly review, 75% sure", 3, (-16, 8)), ("Monthly review, 75% sure, never under half", 3, (0, -18)), ("Current cut, held (25.0)", 5, (0, -18)), ("Monthly review, 75% sure", 5, (0, -18))):
+    a.annotate(f"{c.loc[k].iloc[i] + 1e-9:.0f}", (i, c.loc[k].iloc[i]), xytext=off, textcoords="offset points", ha="center", color=INK)
+a.set_xticks(x, ["10%\n(dry day)", "25%", "40%", "50%\n(half)", "60%", "70%"]); a.set_ylim(-14, 262); a.set_xlim(-.3, 5.3); a.set_xlabel("Lakes give less than this share of normal"); a.set_ylabel("Average days"); a.legend(frameon=False, loc="upper left")
+f.savefig("images/6_the_trade.png")

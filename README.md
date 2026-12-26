@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | **Try it** | [Interactive model](https://calebjohndan-hoop.github.io/tap-budget/), nothing to install |
-| **Read it** | [6-page report](Tap_Budget_Report.pdf), summary on page 1 |
+| **Read it** | [Report](Tap_Budget_Report.pdf), summary on page 1 |
 | **Check it** | [Spreadsheet](tap_budget_model.xlsx) with live formulas, or [notebook](Tap_Budget.ipynb) |
 | **Track** | Optimization & Decision Science |
 
@@ -13,8 +13,17 @@ On 26 December 2026 Chennai's five city lakes held 3,619 million cubic feet (mcf
 
 * **Today's cut is a coin flip.** It lasts in 10 of 20 past years.
 * **Recommendation:** start at about 15 mcft a day (429 million litres) instead of about 25, and work it out again every 30 days.
-* **Effect:** average dry days fall from 35 to 6, for 9% less water. A *dry day* is a day when the lakes supply less than a tenth of normal.
 * **Deadline:** start by 24 February. In the ten driest years, waiting until 26 March takes dry days from 6 to 31.
+
+| Average of 20 replayed years | Current cut, held | Our plan | Same plan, never planned below half |
+|---|---|---|---|
+| Dry days (lakes give under 10% of normal) | 35 | **6** | 17 |
+| Days under half of normal | 44 | 157 | 21 |
+| Water drawn, mcft/day | 21.5 | 19.6 | 20.3 |
+
+**The trade.** Our plan swaps a long period of low supply for far fewer days with almost nothing. It takes 40% less at the start and 9% less over the season, because the draw rises again as water arrives. We recommend it if the city's planned extra supply arrives. If it does not, and the city cannot go below half of normal, the last column is the better plan.
+
+![The trade](images/6_the_trade.png)
 
 ![Safe draw by year](images/1_coin_flip.png)
 
@@ -41,8 +50,9 @@ S[t+1] = min(K, max(0, S[t] + G[t] - lam * S[t]^(2/3) - R[t]))      one step = o
 1. As shipped, *Years the plan lasts in full* (B16) reads **10** and *Average dry days* (B18) reads **35.25**.
 2. Type **15.1** in both draw cells, B6 and B8. B16 becomes **15**.
 3. Type **15.2** in both. B16 becomes **14**. So 15.1 is the largest draw that meets the 15-year target.
+4. To see the trade, put 25.04 back in both and set the dry-day cutoff (B14) to **50%**.
 
-**Python, about 1 minute** (tested on 3.13, numpy 2.5, pandas 3.0; bootstrap seed 7):
+**Python, about 2 minutes** (tested on 3.13, numpy 2.5, pandas 3.0; bootstrap seed 7):
 ```
 pip install -r requirements.txt
 python run_all.py            # prints every number in the report
@@ -58,19 +68,46 @@ python -m pytest tests
 | Storage 97 days ahead, average error, each year left out | 659 mcft | 942 ignoring inflow, 1,463 assuming no change |
 | Asked to last in 50 / 75 / 90% of years | 45 / 70 / 90% had no dry days | years the rule had not seen |
 
-| Plan, 20 replayed years | Average draw | Dry days | Worst year | Years with dry days |
-|---|---|---|---|---|
-| No cut (35.5) | 25.7 | 59.9 | 166 | 17 |
-| Current cut, held (25.0) | 21.5 | 35.3 | 132 | 10 |
-| Fixed deep cut (15.1) | 13.6 | 10.5 | 67 | 5 |
-| Monthly review, 50% sure | 22.3 | 26.2 | 83 | 11 |
-| **Monthly review, 75% sure** | **19.6** | **6.1** | **40** | **6** |
-| Monthly review, 90% sure | 18.3 | 2.0 | 26 | 2 |
+The **shortage score** adds up (1 - draw/normal)² over all days. Zero means no shortage. It is a second opinion only.
+
+| Plan, 20 replayed years | Average draw | Dry days | Days under half | Worst year | Years with dry days |
+|---|---|---|---|---|---|
+| No cut (35.5) | 25.7 | 59.9 | 85.3 | 166 | 17 |
+| Current cut, held (25.0) | 21.5 | 35.3 | 44.4 | 132 | 10 |
+| Fixed deep cut, never reviewed (13.8 or 15.1) | 13.6 | 10.5 | 293 | 67 | 5 |
+| Simple rule: storage / days left, monthly | 18.3 | 1.9 | 170.7 | 30 | 2 |
+| Monthly review, 50% sure | 22.3 | 26.2 | 66.0 | 83 | 11 |
+| **Monthly review, 75% sure (our plan)** | **19.6** | **6.1** | **157.0** | **40** | **6** |
+| Monthly review, 90% sure | 18.3 | 2.0 | 180.6 | 26 | 2 |
+| 75% sure, never planned below half | 20.3 | 17.3 | 21.2 | 91 | 9 |
+
+More tests, all in `outputs/results.txt`:
+* Reviewing every 15, 30, 60 or 90 days gives 5.5, 6.1, 5.9 or 7.5 dry days.
+* Planning 2016 to 2025 with only earlier years gives 3.2 dry days, against 33.5 for the current cut.
+* Redrawing the 20 years at random puts the starting draw anywhere from 10.7 to 24.2. The first number is rough, so the monthly review matters more.
+
+## Use it: what to draw on a review date
+Find the water in the lakes and read across (mcft/day). The full card is in the spreadsheet.
+
+| Water in the lakes, mcft | 25 Jan | 24 Feb | 26 Mar | 25 Apr | 25 May | 24 Jun |
+|---|---|---|---|---|---|---|
+| 2,000 | 9.6 | 10.6 | 11.8 | 14.6 | 17.8 | 22.1 |
+| 2,500 | 11.1 | 12.5 | 14.0 | 17.4 | 20.9 | 26.9 |
+| 3,000 | 12.6 | 14.4 | 16.3 | 20.2 | 24.4 | 31.7 |
+| 3,500 | 14.2 | 16.4 | 18.6 | 23.0 | 28.0 | 35.5 |
+| 4,000 | 16.5 | 18.4 | 21.0 | 25.8 | 31.6 | 35.5 |
+| 5,000 | 21.4 | 22.2 | 25.6 | 31.6 | 35.5 | 35.5 |
 
 ## What would change the recommendation
-* **More water.** 20% more storage raises the starting draw to 17.3. 20% more inflow raises it to 16.3.
-* **A different goal.** Scored on average shortage instead of empty lakes, a milder plan near the current draw does better (60.8 against 75.5, lower is better). This plan is for a city that wants to avoid empty lakes.
-* **Bad surprises.** If inflow comes in 25% below plan, the monthly review still has 5.6 dry days, against 44.7 for the current cut.
+| If this is true | Then |
+|---|---|
+| The city cannot go below half of normal, or the extra supply does not arrive | Same review with a floor of half. Start at 17.8. |
+| The lakes hold 6,900 mcft (59% full) or more | Keep the current draw. It passes the 15-year test. |
+| Canal water from Andhra Pradesh stops | Plan with the ten driest years. Start at 10.7. |
+| Avoiding a dry day is worth less than about half a normal day's water | Keep the current cut. |
+| Only the shortage score matters | Use the 50% plan (60.8, against 75.5 for ours). |
+
+**A bad surprise.** If inflow comes in 25% below plan, our plan still has 5.7 dry days, against 44.7 for the current cut.
 
 ![Sensitivity](images/5_sensitivity.png)
 
@@ -84,12 +121,13 @@ Twenty years is a small sample, and a worse year could come. The lakes are treat
 | `run_all.py` | every number in the report, saved to `outputs/` |
 | `figures.py`, `build_web.py`, `build_xlsx.py` | make the figures, the page and the spreadsheet |
 | `build_data.py`, `data/` | cleaned daily data and how it was made |
-| `tests/` | nine checks, including the proof's claim |
+| `tests/` | eleven checks, including the proof's claim |
 
 ## Credit
 * Daily lake data, 2003 to June 2026: [Reclaim Chennai, from CMWSSB data](https://github.com/reclaimchennai/chennai-water), CC BY 4.0. Combined and cleaned here. Older gaps filled from a [public copy of the same table](https://github.com/Thokhir/Reservoir_levels_Chennai), originally compiled by Sudalai Rajkumar on Kaggle.
 * Storage on 26 Dec and "till April": [ANI](https://www.aninews.in/news/national/general-news/chennai-reservoirs-hold-only-3619-mcft-water-supply-possible-till-april-officials20261226093321/). December lake readings: [ETV Bharat](https://www.etvbharat.com/en/state/chennai-faces-summer-water-supply-challenge-as-reservoir-storage-falls-alternate-day-supply-begins-enn26120906737), [News Today](https://newstodaynet.com/2026/12/26/summar-scare-chennai-reservoirs-fall-to-lowest-levels-since-2019/).
 * Supply before and after the cut: [NationPress](https://www.nationpress.com/national/chennai-moves-to-alternate-day-water-supply), [The Hindu via KhanList](https://khanlist.com/story/chennai-metrowater-implements-alternate-day-water-supply-f3748f7a).
+* Planned extra supply and supply by source: [Live Chennai](https://www.livechennai.com/detailnews.asp?newsid=85677), [DT Next, 12 December](https://www.dtnext.in/news/chennai/chennai-ramps-up-desal-capacity-to-beat-summer), [DT Next, 3 September](https://www.dtnext.in/amp/story/news/chennai/new-desal-plant-to-reduce-chennais-dependence-on-monsoon).
 * Theory of early rationing: [Draper and Lund, 2004](https://wla.engineering.ucdavis.edu/papers/DraperLund1.pdf); [You and Cai, 2008](https://experts.illinois.edu/en/publications/hedging-rule-for-reservoir-operations-1-a-theoretical-analysis/).
 
-**AI use.** The author built this project with help from Claude (Anthropic). The author chose the challenge and chose to work on Chennai's water, set the goals and directed the revisions. Claude wrote the code, spreadsheet, web page, figures and draft text, and ran the tests and notebook. The author ran the spreadsheet test, changing the draw to 15.1 and 15.2. The AI's work was checked with exact cases, the December readings, automated tests, and agreement between three versions of the model. No earlier project was reused.
+**AI use.** The author built this project with help from Claude (Anthropic). The author chose the challenge and chose to work on Chennai's water, set the goals and directed the revisions. Claude wrote the code, spreadsheet, web page, figures and draft text, and ran the tests and notebook. The author ran the spreadsheet test, changing the draw to 15.1 and 15.2. The AI's work was checked with exact cases, the December readings, eleven automated tests, and agreement between three versions of the model. No earlier project was reused.

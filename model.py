@@ -76,19 +76,25 @@ def best_draw(r_star, sure=0.75):
     return float(r[len(r) - need])
 
 
-def rule(train, sure=0.75, **k):
-    """At each review: best_draw for the days that are left and the storage that is left."""
-    return lambda t, s: best_draw(safe_draws(train[:, t:], s, **k), sure)
+def rule(train, sure=0.75, floor=0.0, **k):
+    """At each review: best_draw for the days that are left and the storage that is left.
+    floor: never plan to draw less than this share of the normal draw D (0 = no floor)."""
+    return lambda t, s: max(floor * D, best_draw(safe_draws(train[:, t:], s, **k), sure))
+
+
+def spread_evenly():
+    """Simple baseline: divide the water in the lakes by the days left. Ignores inflow and losses."""
+    return lambda t, s: s / (H - t)
 
 
 def harm(R, d=D, p=2):
-    """Shortage score: each day's missing share, raised to p and added up. Used only as a second opinion."""
+    """Shortage score = sum over days of (1 - R/D)^p. 0 = no shortage, H = no water at all. A second opinion only."""
     return float(np.sum(np.clip(1 - R / d, 0, 1) ** p))
 
 
 def dry_days(R, d=D, below=0.10):
-    """Days on which the lakes deliver under 10% of normal."""
-    return int(np.sum(R < below * d))
+    """Days on which the lakes deliver under `below` (10% unless stated) of normal."""
+    return int(np.sum(R < below * d - 1e-6))
 
 
 def best_possible(G, s0=S0, d=D, lam=LAM, p=2, ds=40, nr=36):
