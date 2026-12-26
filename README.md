@@ -56,6 +56,7 @@ S[t+1] = min(K, max(0, S[t] + G[t] - lam * S[t]^(2/3) - R[t]))      one step = o
 ```
 pip install -r requirements.txt
 python run_all.py            # prints every number in the report
+python stress.py             # harder tests, about half a minute
 python -m pytest tests
 ```
 
@@ -74,6 +75,7 @@ The **shortage score** adds up (1 - draw/normal)² over all days. Zero means no 
 |---|---|---|---|---|---|
 | No cut (35.5) | 25.7 | 59.9 | 85.3 | 166 | 17 |
 | Current cut, held (25.0) | 21.5 | 35.3 | 44.4 | 132 | 10 |
+| City that reacts as it did in the past | 17.9 | 18.7 | 126.8 | 99 | 6 |
 | Fixed deep cut, never reviewed (13.8 or 15.1) | 13.6 | 10.5 | 293 | 67 | 5 |
 | Simple rule: storage / days left, monthly | 18.3 | 1.9 | 170.7 | 30 | 2 |
 | Monthly review, 50% sure | 22.3 | 26.2 | 66.0 | 83 | 11 |
@@ -85,6 +87,13 @@ More tests, all in `outputs/results.txt`:
 * Reviewing every 15, 30, 60 or 90 days gives 5.5, 6.1, 5.9 or 7.5 dry days.
 * Planning 2016 to 2025 with only earlier years gives 3.2 dry days, against 33.5 for the current cut.
 * Redrawing the 20 years at random puts the starting draw anywhere from 10.7 to 24.2. The first number is rough, so the monthly review matters more.
+
+## Harder tests
+All from `stress.py`, saved in `outputs/stress.txt`.
+* **5,000 made-up seasons**, some drier than any on record: 5.2 dry days, against 37.0 for the current cut. A steady draw of 15.1 lasts in 73% of them.
+* **A city that reacts** by cutting more as the lakes fall, as past records show: 18.7 dry days and 17.9 mcft/day, against 6.1 and 19.6 for our plan. Our plan has 30 more days under half.
+* **Low lakes that cannot be drawn at full speed:** 5.6 dry days, against 23.9.
+* **The best possible plan**, by dynamic programming: our one-sentence rule gets 63% to 85% of the possible gain when each dry day adds 1 to 4 points to the shortage score. It is good, not optimal.
 
 ## Use it: what to draw on a review date
 Find the water in the lakes and read across (mcft/day). The full card is in the spreadsheet.
@@ -112,22 +121,24 @@ Find the water in the lakes and read across (mcft/day). The full card is in the 
 ![Sensitivity](images/5_sensitivity.png)
 
 ## Limits
-Twenty years is a small sample, and a worse year could come. The lakes are treated as one tank. Canal water from Andhra Pradesh is a political decision. Desalination, groundwater and Veeranam lake are left out, so a dry day means dry lakes, not zero water in the city. Student model, not an official forecast.
+Twenty years is a small sample. The made-up seasons reorder real months, so they cannot contain a month worse than any on record. How a city would react is a guess from past records. The lakes are treated as one tank. Canal water from Andhra Pradesh is a political decision. Desalination, groundwater and Veeranam lake are left out, so a dry day means dry lakes, not zero water in the city. Student model, not an official forecast.
 
 ## Files
 | File | What it does |
 |---|---|
 | `model.py` | the balance, the safe draw and the rule |
 | `run_all.py` | every number in the report, saved to `outputs/` |
+| `stress.py` | made-up seasons, best possible plan, reacting city, low lakes |
 | `figures.py`, `build_web.py`, `build_xlsx.py` | make the figures, the page and the spreadsheet |
 | `build_data.py`, `data/` | cleaned daily data and how it was made |
-| `tests/` | eleven checks, including the proof's claim |
+| `tests/` | thirteen checks, including the proof's claim |
 
 ## Credit
 * Daily lake data, 2003 to June 2026: [Reclaim Chennai, from CMWSSB data](https://github.com/reclaimchennai/chennai-water), CC BY 4.0. Combined and cleaned here. Older gaps filled from a [public copy of the same table](https://github.com/Thokhir/Reservoir_levels_Chennai), originally compiled by Sudalai Rajkumar on Kaggle.
 * Storage on 26 Dec and "till April": [ANI](https://www.aninews.in/news/national/general-news/chennai-reservoirs-hold-only-3619-mcft-water-supply-possible-till-april-officials20261226093321/). December lake readings: [ETV Bharat](https://www.etvbharat.com/en/state/chennai-faces-summer-water-supply-challenge-as-reservoir-storage-falls-alternate-day-supply-begins-enn26120906737), [News Today](https://newstodaynet.com/2026/12/26/summar-scare-chennai-reservoirs-fall-to-lowest-levels-since-2019/).
 * Supply before and after the cut: [NationPress](https://www.nationpress.com/national/chennai-moves-to-alternate-day-water-supply), [The Hindu via KhanList](https://khanlist.com/story/chennai-metrowater-implements-alternate-day-water-supply-f3748f7a).
 * Planned extra supply and supply by source: [Live Chennai](https://www.livechennai.com/detailnews.asp?newsid=85677), [DT Next, 12 December](https://www.dtnext.in/news/chennai/chennai-ramps-up-desal-capacity-to-beat-summer), [DT Next, 3 September](https://www.dtnext.in/amp/story/news/chennai/new-desal-plant-to-reduce-chennais-dependence-on-monsoon).
+* Made-up seasons: [Lall and Sharma, 1996](https://doi.org/10.1029/95WR02966).
 * Theory of early rationing: [Draper and Lund, 2004](https://wla.engineering.ucdavis.edu/papers/DraperLund1.pdf); [You and Cai, 2008](https://experts.illinois.edu/en/publications/hedging-rule-for-reservoir-operations-1-a-theoretical-analysis/).
 
-**AI use.** The author built this project with help from Claude (Anthropic). The author chose the challenge and chose to work on Chennai's water, set the goals and directed the revisions. Claude wrote the code, spreadsheet, web page, figures and draft text, and ran the tests and notebook. The author ran the spreadsheet test, changing the draw to 15.1 and 15.2. The AI's work was checked with exact cases, the December readings, eleven automated tests, and agreement between three versions of the model. No earlier project was reused.
+**AI use.** The author built this project with help from Claude (Anthropic). The author chose the challenge and chose to work on Chennai's water, set the goals and directed the revisions. Claude wrote the code, spreadsheet, web page, figures and draft text, and ran the tests and notebook. The author ran the spreadsheet test, changing the draw to 15.1 and 15.2. The AI's work was checked with exact cases, the December readings, thirteen automated tests, and agreement between three versions of the model. No earlier project was reused.
