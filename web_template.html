@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tap Budget: Chennai's lakes until October</title>
+<style>
+:root{--ink:#191919;--sec:#5c5c5c;--line:#dedede;--blue:#257de0;--or:#f47230;--bg:#f7f8f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 56px}h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 10px;letter-spacing:-.01em;max-width:22ch}
+h2{font-size:19px;margin:0 0 8px}p{margin:0 0 10px;max-width:68ch}.sec{color:var(--sec)}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:20px;margin:24px 0}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+label{display:block;font-weight:600;font-size:15px;margin:0 0 4px}label output{float:right;font-weight:400;color:var(--sec)}input[type=range]{width:100%;margin:2px 0 16px;accent-color:var(--blue)}
+.pre{display:grid;gap:8px;margin-bottom:18px}button{font:inherit;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--blue)}button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#eef5fd}button small{display:block;color:var(--sec)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #9dc8f7;outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}.tiles b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}.tiles span{font-size:14px;color:var(--sec);display:block;line-height:1.3}
+svg{width:100%;height:auto;display:block}.key{font-size:14px;color:var(--sec);margin:6px 0 0}.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 6px 0 14px}.key i:first-child{margin-left:0}
+.yrs{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:14px}.yrs div{font-size:13px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:4px 0;color:var(--sec);background:#fff}.yrs b{display:block;color:var(--ink);font-size:15px}.yrs .d{border-color:var(--or);background:#fff3ec}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}a{color:#1b64be}
+@media(max-width:800px){.grid,.two{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.yrs{grid-template-columns:repeat(5,1fr)}}
+</style></head><body><main>
+<h1>How much water can Chennai draw each day and still reach October?</h1>
+<p>The five city lakes hold 3,619 million cubic feet (mcft), 31% of capacity. The next big monsoon is due in mid October 2027. Pick a plan, and the page replays it against the inflow of 20 real years.</p>
+<div class="grid"><section class="panel" aria-label="Plan">
+<h2>Plan</h2><div class="pre" id="pre"></div>
+<div id="fx"><label for="draw">Daily draw <output id="drawO"></output></label><input id="draw" type="range" min="5" max="35.5" step="0.1"></div>
+<div id="rv"><label for="sure">Should last in <output id="sureO"></output></label><input id="sure" type="range" min="50" max="95" step="5"></div>
+<label for="s0">Water in the lakes now <output id="s0O"></output></label><input id="s0" type="range" min="1500" max="8000" step="1">
+<label for="inf">Inflow compared with the past <output id="infO"></output></label><input id="inf" type="range" min="25" max="150" step="5">
+</section><section class="panel" aria-label="Result">
+<div class="tiles" aria-live="polite"><div><b id="t1"></b><span>past years with no dry days</span></div><div><b id="t2"></b><span>dry days on average, out of 293</span></div><div><b id="t3"></b><span>million litres a day drawn on average</span></div><div><b id="t4"></b><span>million litres a day to start with</span></div></div>
+<svg id="ch" viewBox="0 0 720 330" role="img" aria-label="Lake storage from 26 December to 14 October in each replayed year"></svg>
+<p class="key"><i style="background:var(--blue)"></i>year with no dry days<i style="background:var(--or)"></i>year with dry days<span id="hov"></span></p>
+<div class="yrs" id="yrs"></div><p class="key">Dry days in each replayed year</p></section></div>
+<div class="two"><section><h2>What is a dry day?</h2><p>A day when the lakes can supply less than a tenth of what they normally supply. Taps fed by the lakes are close to empty that day. Desalination, groundwater and Veeranam lake are separate and not counted here.</p>
+<h2>Why review every 30 days?</h2><p>A single fixed cut has to guess the whole year in December. A monthly review starts careful, then raises the draw if water arrives and lowers it if it does not.</p></section>
+<section><h2>How it works</h2><p>Storage tomorrow = storage today + inflow − evaporation and seepage − draw. For each past year the page finds the largest steady draw that would have lasted. The plan uses the largest draw that lasted in at least the share of years you choose.</p><p class="sec">When a year is replayed, the rule has not seen that year. Student model, not an official forecast. Data: Reclaim Chennai from CMWSSB data, CC BY 4.0. <a href="https://github.com/calebjohndan-hoop/tap-budget">Code, report and spreadsheet</a></p></section></div>
+</main><script>
+/*DATA*/
+/*CORE-START*/
+const LAM=0.0257,K=11757,D=35.5,H=293,ML=28.316847,CUR=D-(1240-943.68)/ML;
+const LT=Float64Array.from({length:K+2},(_,s)=>LAM*Math.cbrt(s*s)),loss=s=>{const i=s|0;return LT[i]+(LT[i+1]-LT[i])*(s-i)}; /* lookup table, faster than cbrt */
+function lasts(g,m,t0,s,r){for(let t=t0;t<H;t++){const a=Math.max(0,s+g[t]*m-loss(s));if(a<r-1e-9)return false;s=Math.min(K,a-r)}return true}
+function safeDraw(g,m,t0,s){let lo=0,hi=D;for(let i=0;i<16;i++){const r=(lo+hi)/2;lasts(g,m,t0,s,r)?lo=r:hi=r}return lo}
+function bestDraw(train,m,t0,s,sure){const r=train.map(g=>safeDraw(g,m,t0,s)).sort((a,b)=>a-b);return r[r.length-Math.ceil(sure*r.length-1e-9)]}
+function play(i,plan,s0,m){const g=G[i],tr=G.filter((_,j)=>j!==i),S=[s0];let s=s0,want=plan.draw,dry=0,sum=0;
+ for(let t=0;t<H;t++){if(plan.sure&&t%30===0)want=Math.min(D,bestDraw(tr,m,t,s,plan.sure));const a=Math.max(0,s+g[t]*m-loss(s)),r=Math.min(want,a);s=Math.min(K,a-r);S.push(s);sum+=r;if(r<.1*D)dry++}return{S,dry,avg:sum/H}}
+function run(plan,s0=3619,m=1){const y=G.map((_,i)=>play(i,plan,s0,m)),n=G.length;return{y,ok:y.filter(q=>!q.dry).length,dry:y.reduce((a,q)=>a+q.dry,0)/n,avg:y.reduce((a,q)=>a+q.avg,0)/n,start:plan.sure?bestDraw(G,m,0,s0,plan.sure):plan.draw}}
+/*CORE-END*/
+if(typeof document!=='undefined'){
+const $=i=>document.getElementById(i),P=[{n:'Review every 30 days',d:'recommended, 75% sure',sure:.75},{n:'Keep the current cut',d:'709 million litres a day',draw:CUR},{n:'No cut',d:'the normal 1,005 million litres a day',draw:D},{n:'One deep cut, never reviewed',d:'429 million litres a day',draw:15.1}];
+let plan={...P[0]};
+$('pre').innerHTML=P.map((p,i)=>`<button data-i="${i}">${p.n}<small>${p.d}</small></button>`).join('');
+function draw(){const s0=+$('s0').value,m=$('inf').value/100,o=run(plan,s0,m);
+ $('fx').hidden=!!plan.sure;$('rv').hidden=!plan.sure;if(plan.sure){$('sure').value=plan.sure*100}else $('draw').value=plan.draw;
+ $('drawO').textContent=Math.round((plan.draw||0)*ML)+' million litres';$('sureO').textContent=Math.round((plan.sure||0)*100)+'% of past years';$('s0O').textContent=s0.toLocaleString('en')+' mcft';$('infO').textContent=$('inf').value+'%';
+ document.querySelectorAll('#pre button').forEach((b,i)=>b.setAttribute('aria-pressed',P[i].sure?plan.sure===P[i].sure:!plan.sure&&Math.abs(plan.draw-P[i].draw)<.01));
+ $('t1').textContent=o.ok+' of 20';$('t2').textContent=o.dry.toFixed(1);$('t3').textContent=Math.round(o.avg*ML);$('t4').textContent=Math.round(o.start*ML);
+ const top=Math.max(6000,...o.y.map(q=>Math.max(...q.S))),step=top>8000?4000:2000,x=t=>58+t*650/H,y=v=>290-v*270/top;let h='';
+ for(let v=0;v<=top;v+=step)h+=`<line x1="58" x2="708" y1="${y(v)}" y2="${y(v)}" stroke="#e6e6e6"/><text x="50" y="${y(v)+4}" text-anchor="end" font-size="13" fill="#5c5c5c">${v.toLocaleString('en')}</text>`;
+ [['Jan',6],['Mar',65],['May',126],['Jul',187],['Sep',249]].forEach(([n,t])=>h+=`<text x="${x(t)}" y="312" font-size="13" fill="#5c5c5c" text-anchor="middle">${n}</text>`);
+ h+=`<text x="58" y="12" font-size="13" fill="#5c5c5c">Water in the lakes, mcft</text>`;
+ o.y.map((q,i)=>[q,i]).sort((a,b)=>(a[0].dry>0)-(b[0].dry>0)).forEach(([q,i])=>{const p=q.S.filter((_,t)=>t%3===0||t===H).map((v,k)=>`${x(Math.min(H,k*3)).toFixed(1)},${y(v).toFixed(1)}`).join(' ');h+=`<polyline points="${p}" fill="none" stroke="${q.dry?'#f47230':'#257de0'}" stroke-width="1.6" opacity=".7" pointer-events="none"/><polyline points="${p}" fill="none" stroke="transparent" stroke-width="9" data-y="${i}"/>`});
+ $('ch').innerHTML=h;$('yrs').innerHTML=o.y.map((q,i)=>`<div class="${q.dry?'d':''}"><b>${q.dry}</b>${YEARS[i]}</div>`).join('');
+ $('ch').onmousemove=e=>{const i=e.target.dataset&&e.target.dataset.y;document.querySelectorAll('#ch polyline[stroke-width="1.6"],#ch polyline[stroke-width="3.5"]').forEach(l=>{const on=i!==undefined&&l.nextSibling.dataset.y===i;l.setAttribute('stroke-width',on?3.5:1.6);l.setAttribute('opacity',i===undefined?.7:on?1:.25)});$('hov').textContent=i===undefined?'':`  |  ${YEARS[i]}: ${o.y[i].dry} dry days, ${Math.round(o.y[i].avg*ML)} million litres a day`}}
+let q;const later=()=>{cancelAnimationFrame(q);q=requestAnimationFrame(draw)};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(b){plan={...P[b.dataset.i]};later()}};
+$('draw').oninput=e=>{plan={draw:+e.target.value};later()};$('sure').oninput=e=>{plan={sure:e.target.value/100};later()};
+$('s0').value=3619;$('inf').value=100;$('s0').oninput=$('inf').oninput=later;draw()}
+</script></body></html>
