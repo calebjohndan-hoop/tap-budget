@@ -1,0 +1,49 @@
+A. 5000 MADE-UP SEASONS
+   season inflow, mean and spread: 5019 and 3299 mcft (real years 5326 and 3409)
+   drier than the driest real year: 10%
+   steady 15.1 lasts in 73% of them
+   steady current draw lasts in 38% of them
+                                    avg_draw  dry_days  days_under_half  seasons_no_dry_days_pct
+Current cut, held                       21.3      37.0             47.8                     40.2
+City that reacts                        17.8      18.8            127.0                     68.6
+Storage / days left                     18.2       2.3            171.5                     87.7
+Monthly review, 50% sure                22.4      25.7             66.8                     43.5
+Monthly review, 60% sure                21.2      14.6             76.4                     51.9
+Monthly review, 70% sure                20.0       7.6            146.8                     60.6
+Monthly review, 75% sure                19.6       5.2            150.0                     65.9
+Monthly review, 80% sure                19.5       6.1            153.1                     68.5
+Monthly review, 90% sure                18.7       3.5            171.3                     82.4
+75% sure, never planned below half      20.3      17.5             21.6                     56.2
+
+B. BEST POSSIBLE PLAN. Score = shortage score + w points per dry day, lower is better
+     best   ours  current  share_of_possible_gain_pct          best_simple_rule  best_avg_draw  best_dry_days  best_days_under_half
+w                                                                                                                                  
+0.0  57.3   74.5     63.9                      -160.9  Monthly review, 50% sure           23.0           27.6                  52.2
+0.5  64.9   77.1     82.4                        30.1  Monthly review, 60% sure           22.0            6.7                  76.4
+1.0  67.5   79.7    100.9                        63.4  Monthly review, 60% sure           21.6            3.8                  79.9
+2.0  70.4   84.9    138.0                        78.4  Monthly review, 75% sure           21.2            2.2                  87.2
+4.0  74.1   95.3    212.0                        84.6       Storage / days left           20.7            1.0                  94.6
+8.0  77.0  116.1    360.1                        86.2       Storage / days left           20.2            0.3                  98.8
+
+C. THE 20 REAL YEARS, WITH A CITY THAT REACTS
+   share of today's draw it takes, by storage: 153 mcft: 4%, 376 mcft: 42%, 803 mcft: 45%, 1507 mcft: 61%, 2532 mcft: 88%, 3517 mcft: 100%
+                                    avg_draw  dry_days  days_under_half  seasons_no_dry_days_pct
+Current cut, held                       21.5      35.3             44.4                     50.0
+City that reacts                        17.9      18.7            126.8                     70.0
+Our plan                                19.6       6.1            157.0                     70.0
+Our plan, never planned below half      20.3      17.3             21.2                     55.0
+
+D. SAME, WHEN LOW LAKES CANNOT BE DRAINED AT FULL SPEED
+   most that can be drawn: 100 mcft: 4.8, 250 mcft: 9.6, 500 mcft: 14.8, 1000 mcft: 22.0, 2000 mcft: 26.0, 3000 mcft: 30.3
+                                    avg_draw  dry_days  days_under_half  seasons_no_dry_days_pct
+Current cut, held                       20.0      23.9             77.3                     60.0
+City that reacts                        17.9      18.7            126.8                     70.0
+Our plan                                18.4       5.6            164.7                     75.0
+Our plan, never planned below half      19.0      14.4             48.8                     75.0
+
+E. PLANNING WITH THE MOST SIMILAR YEARS SO FAR (20 real years, 75% sure)
+   14 years: 5.6 dry days, 19.7 mcft/day, 153 days under half
+   12 years: 5.7 dry days, 20.4 mcft/day, 153 days under half
+   10 years: 4.2 dry days, 20.2 mcft/day, 156 days under half
+   8 years: 6.4 dry days, 20.7 mcft/day, 145 days under half
+   6 years: 5.9 dry days, 20.5 mcft/day, 144 days under half
