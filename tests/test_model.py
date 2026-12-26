@@ -1,0 +1,49 @@
+import os
+import sys
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, ROOT)
+import numpy as np
+from model import *
+
+Z = np.zeros((1, H))
+G = gross_inflow(load(os.path.join(ROOT, "data", "lakes_daily.csv")))
+
+
+def test_no_inflow_no_loss_is_simple_division():
+    assert abs(safe_draws(Z, S0, lam=0)[0] - S0 / H) < 0.01
+
+def test_equal_sharing_is_best_when_nothing_arrives():
+    assert abs(best_possible(Z[0], lam=0, ds=10, nr=143) - H * (1 - S0 / (H * D)) ** 2) < 0.5
+
+def test_water_is_conserved():
+    g = np.full(H, 8.0); R, S = simulate(flat(20.0), g, lam=0)
+    assert abs(S0 + g.sum() - R.sum() - S[-1]) < 1e-6
+
+def test_storage_stays_between_empty_and_full():
+    R, S = simulate(flat(30.0), np.random.default_rng(1).normal(20, 300, H))
+    assert S.min() >= 0 and S.max() <= K and R.min() >= 0
+
+def test_a_smaller_draw_never_leaves_less_water():
+    for g in G:
+        _, a = simulate(flat(12.0), g); _, b = simulate(flat(18.0), g)
+        assert np.all(a >= b - 1e-9)
+
+def test_first_draw_is_the_largest_that_lasts_15_years():
+    r = safe_draws(G, S0); b = best_draw(r, .75)
+    lasts = lambda x: sum(simulate(flat(x), g)[0].min() >= x - 1e-9 for g in G)
+    assert lasts(b - .001) >= 15 and lasts(b + .01) < 15
+
+def test_more_inflow_never_lowers_the_safe_draw():
+    assert safe_draws(np.full((1, H), 9.0), S0)[0] > safe_draws(np.full((1, H), 5.0), S0)[0]
+
+def test_no_plan_beats_perfect_foresight():
+    for i in range(0, 20, 4):
+        R, _ = simulate(rule(np.delete(G, i, 0)), G[i])
+        assert harm(R) >= best_possible(G[i]) - 0.5
+
+def test_spreadsheet_matches_python():
+    import openpyxl
+    m = openpyxl.load_workbook(os.path.join(ROOT, "tap_budget_model.xlsx"), data_only=True)["Model"]
+    o = [simulate(flat(round(CURRENT, 2)), g)[0] for g in G]
+    assert abs(m["B18"].value - np.mean([dry_days(x) for x in o])) < 1e-6
+    assert abs(m["B20"].value - np.mean([x.mean() for x in o])) < 1e-3
